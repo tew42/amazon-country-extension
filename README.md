@@ -1,0 +1,49 @@
+# Amazon Country of Origin Filter
+
+Chrome extension (Manifest V3) that filters Amazon search results by country of origin.
+
+- **Only show** or **Hide** a list of countries, with a separate toggle for products whose origin is unknown.
+- Small origin badge (flag + ISO code) on each result; can be turned off.
+- Works on all major Amazon marketplaces (.se, .de, .com, .co.uk, .fr, .it, .es, .nl, .pl, .co.jp, …) and their languages.
+
+## Install (unpacked)
+
+1. `chrome://extensions` → enable **Developer mode**.
+2. **Load unpacked** → select this folder.
+3. Click the extension icon, pick a mode and add countries.
+
+## How it works
+
+Amazon does not put the country of origin on search pages, so each result's product page (`/dp/ASIN`) is fetched
+on the current marketplace and scanned for the "Country of origin" row (English, Swedish, German, French, Italian,
+Spanish, Dutch, Polish, Turkish, Portuguese, Japanese, Arabic labels).
+
+Resource use is kept low:
+
+- Nothing is fetched unless a filter is active. With the mode on *Off*, the content script only reads settings.
+- Responses are streamed and the download is cancelled as soon as the origin has been found.
+- Results are cached locally (known: 180 days, unknown: 14 days), so revisiting a page or paging through
+  overlapping results costs no requests. Each page of results is filtered as you page through.
+- Background tabs don't fetch anything.
+
+Amazon rate limits are handled like this:
+
+- A background "gate" spaces out request *starts* across **all** tabs, with a random 0.7 to 1.8 s gap
+  (`GAP_MIN`/`GAP_MAX` in `background.js`). At most 2 requests per tab are in flight.
+- On HTTP 503/429 or a captcha page, all lookups pause for about 60 s, doubling on each repeat (up to 15 min).
+  The toolbar icon shows `!` while paused.
+- Only plain `/dp/ASIN` URLs are fetched, never the result links, because sponsored results link through
+  ad-click redirects.
+
+Country names are matched to ISO codes with the browser's built-in `Intl.DisplayNames` data, plus a few aliases
+(USA, UK, PRC, …), so no country list is bundled.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `content.js` | Finds results, looks up origins, hides/dims and badges results |
+| `countries.js` | Name ↔ ISO code matching (shared with the popup) |
+| `background.js` | Global request spacing and throttling backoff |
+| `popup.html/js` | Settings |
+| `content.css` | Hide/dim/badge styles |

@@ -1,0 +1,10 @@
+html.coo-on:not(.coo-dim) [data-coo-hide] { display: none !important; }
+html.coo-on.coo-dim [data-coo-hide] { opacity: 0.2; }
+html.coo-on [data-coo] { position: relative; }
+.coo-badge { display: none; }
+html.coo-on.coo-flags .coo-badge {
+  display: block; position: absolute; top: 4px; left: 4px; z-index: 5;
+  padding: 1px 5px; border-radius: 4px; font: 12px/1.4 system-ui, sans-serif;
+  background: rgba(255, 255, 255, 0.9); color: #111; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+  pointer-events: auto;
+}
