@@ -59,3 +59,8 @@ China", "Made in USA or imported") count as unknown; hover the `?` badge to see 
 | `background.js` | Global request spacing and throttling backoff |
 | `popup.html/js` | Settings |
 | `content.css` | Hide/dim/badge styles |
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): free to use, modify and share for any noncommercial purpose;
+commercial use is not permitted. Copyright 2026 Thomas Winkler.
