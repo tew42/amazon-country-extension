@@ -45,6 +45,7 @@ const COO = (() => {
   };
   const base = (lang) => (lang || 'en').split(/[-_]/)[0].toLowerCase();
 
+  let flagSupport;
   const maps = {};
   function lookupMap(lang) {
     const key = base(lang);
@@ -89,5 +90,17 @@ const COO = (() => {
     },
     name: (code, lang) => (displayNames(lang) || displayNames('en')).of(code) || code,
     flag: (code) => String.fromCodePoint(...[...code].map((ch) => 0x1f1a5 + ch.charCodeAt(0))),
+    // Whether this browser draws flag emoji (Windows doesn't: it shows two letters). A flag is one glyph,
+    // so "🇩🇪" measures about as wide as a single regional-indicator letter where flags are supported.
+    flagOk() {
+      if (flagSupport === undefined) {
+        try {
+          const ctx = document.createElement('canvas').getContext('2d');
+          ctx.font = '32px sans-serif';
+          flagSupport = ctx.measureText('\u{1F1E9}\u{1F1EA}').width < 1.5 * ctx.measureText('\u{1F1E9}').width;
+        } catch { flagSupport = false; }
+      }
+      return flagSupport;
+    },
   };
 })();

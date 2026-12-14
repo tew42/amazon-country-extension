@@ -3,14 +3,17 @@
 Chrome extension (Manifest V3) that filters Amazon search results by country of origin.
 
 - **Only show** or **Hide** a list of countries, with a separate toggle for products whose origin is unknown.
-- Small origin badge (flag + ISO code) on each result; can be turned off.
+- The filter applies to the search it was switched on for, across all its pages; a new search starts with the
+  filter off (your country list is kept).
+- Small origin badge on each result (the flag, or the ISO code where the browser can't draw flag emoji, e.g. on
+  Windows); can be turned off.
 - Works on all major Amazon marketplaces (.se, .de, .com, .co.uk, .fr, .it, .es, .nl, .pl, .co.jp, …) and their languages.
 
 ## Install (unpacked)
 
 1. `chrome://extensions` → enable **Developer mode**.
 2. **Load unpacked** → select this folder.
-3. Click the extension icon, pick a mode and add countries.
+3. Click the extension icon, pick countries (search the list, Enter adds the first match) and a filter mode.
 
 ## How it works
 
@@ -47,8 +50,9 @@ China", "Made in USA or imported") count as unknown; hover the `?` badge to see 
 - No data is sent anywhere except to the Amazon site you are browsing. No analytics, no third-party servers.
 - Lookups are ordinary requests to that Amazon site from your browser, so they carry your Amazon cookies (login
   session, language). Amazon may treat them like product page views, e.g. in your browsing history.
-- Settings are stored with `chrome.storage.sync` (synced by Chrome if you use Chrome sync); the lookup cache is
-  stored locally (`chrome.storage.local`) and can be cleared from the popup.
+- Preferences (countries, toggles) are stored with `chrome.storage.sync` (synced by Chrome if you use Chrome
+  sync). The filter mode, the keywords of the search it applies to, and the lookup cache are stored locally
+  (`chrome.storage.local`); the cache can be cleared from the popup.
 
 ## Files
 

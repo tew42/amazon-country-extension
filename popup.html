@@ -8,11 +8,15 @@
   fieldset { border: 0; padding: 0; margin: 0 0 12px; }
   legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
   label { margin-right: 10px; white-space: nowrap; }
-  input[list] { width: 100%; box-sizing: border-box; padding: 4px 6px; }
-  input.bad { outline: 2px solid #c00; }
-  #chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  #chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
   .chip { background: #eef; border-radius: 10px; padding: 1px 4px 1px 8px; }
   .chip button { border: 0; background: none; cursor: pointer; padding: 0 3px; }
+  #q { width: 100%; box-sizing: border-box; padding: 4px 6px; margin: 0; }
+  #q.bad { outline: 2px solid #c00; }
+  #list { max-height: 150px; overflow-y: auto; border: 1px solid #ccc; border-top: 0; }
+  #list label { display: block; margin: 0; padding: 2px 6px; cursor: pointer; }
+  #list label:hover { background: #f3f3f3; }
+  #list .muted { padding: 2px 6px; }
   .muted { color: #666; font-size: 12px; }
   footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ddd; padding-top: 8px; }
 </style>
@@ -27,9 +31,9 @@
   </fieldset>
   <fieldset>
     <legend>Countries</legend>
-    <input id="add" list="countries" placeholder="Type a country, press Enter">
-    <datalist id="countries"></datalist>
     <div id="chips"></div>
+    <input id="q" type="search" placeholder="Search countries, Enter adds the first" autocomplete="off">
+    <div id="list"></div>
   </fieldset>
   <fieldset>
     <legend>Unknown origin</legend>

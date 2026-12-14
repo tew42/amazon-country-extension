@@ -5,7 +5,8 @@
   const WORKERS = 2;                       // per tab; start times are spaced globally by background.js
   const MAX_TRIES = 3;                     // per product, for network errors and throttling
   const TTL_KNOWN = 180 * 864e5, TTL_UNKNOWN = 14 * 864e5;
-  const DEFAULTS = { mode: 'off', countries: [], unknown: 'show', dim: false, flags: true };
+  // Preferences sync across devices; the mode is per-search state and lives in chrome.storage.local.
+  const DEFAULTS = { countries: [], unknown: 'show', dim: false, flags: true };
   // "Country of origin" label as written on product pages of the various marketplaces/languages.
   const LABEL = new RegExp([
     'country\\s*(?:/\\s*region\\s*)?of origin',
@@ -19,6 +20,9 @@
   const THROTTLED = new Error('throttled');
   const docLang = document.documentElement.lang || 'en';
   const langPrefix = location.pathname.match(/^\/-\/[a-z]{2}(?:_[a-z]{2})?(?=\/)/i)?.[0] || '';
+  // Search keywords of this page ('' if not a keyword search): paging keeps them, a new search changes them.
+  const searchKey = /(?:^|\/)s(?:\/|$)/.test(location.pathname)
+    ? (new URLSearchParams(location.search).get('k') || '').trim().toLowerCase().replace(/\s+/g, ' ') : '';
 
   let S = DEFAULTS, active = false, workers = 0, observer = null, scanTimer = 0;
   const results = new Map();  // asin -> { c: 'CN' | '', r?: raw text, err?: message }
@@ -122,7 +126,7 @@
   function render(el) {
     const a = el.dataset.asin, r = results.get(a);
     let label = '…', title = tries.has(a) ? 'Lookup failed, retrying…' : 'Looking up country of origin…';
-    if (r?.c) { label = `${COO.flag(r.c)} ${r.c}`; title = COO.name(r.c, docLang); }
+    if (r?.c) { label = COO.flagOk() ? COO.flag(r.c) : r.c; title = `${COO.name(r.c, docLang)} (${r.c})`; }
     else if (r?.err) { label = '!'; title = `Lookup failed (${r.err}); not filtered`; }
     else if (r) { label = '?'; title = r.r ? `Unrecognized origin: ${r.r}` : 'Country of origin not listed'; }
     el.toggleAttribute('data-coo-hide', !shown(r));
@@ -233,10 +237,25 @@
     } else if (wasActive) stop();
   }
 
-  const loadSettings = () => chrome.storage.sync.get(DEFAULTS).then(applySettings, teardown);
+  const loadSettings = () => Promise.all([chrome.storage.sync.get(DEFAULTS), chrome.storage.local.get({ mode: 'off' })])
+    .then(([prefs, { mode }]) => applySettings({ ...prefs, mode }), teardown);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'sync') return;
+    if (area !== 'sync' && !(area === 'local' && 'mode' in changes)) return; // not on every cache write
     if (alive()) loadSettings(); else teardown();
   });
-  loadSettings();
+  // The popup asks which search the filter is being switched on for.
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => { if (msg === 'searchKey') reply(searchKey); });
+
+  // A filter belongs to the search it was switched on for (or the next search, if switched on elsewhere).
+  // A different search switches it off; other pages of the same search keep it.
+  async function init() {
+    if (searchKey) {
+      const { mode, lastSearch } = await chrome.storage.local.get({ mode: 'off', lastSearch: null });
+      if (mode !== 'off' && lastSearch !== searchKey) {
+        await chrome.storage.local.set(lastSearch === null ? { lastSearch: searchKey } : { mode: 'off' });
+      }
+    }
+    await loadSettings();
+  }
+  init().catch(teardown);
 })();
