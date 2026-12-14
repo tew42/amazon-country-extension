@@ -1,7 +1,13 @@
 // Filters Amazon search results by country of origin. Does nothing unless a filter is set.
 (() => {
-  const ITEM = '[data-component-type="s-search-result"][data-asin]:not([data-asin=""])';
-  const RESULTS = '.s-main-slot, [data-component-type="s-search-results"]';
+  // Product cards in listing grids: search results (also used by many category pages), Best Sellers / New
+  // Releases lists, and category browse grids. Carousels are left alone: hiding their items breaks them.
+  const CARD = [
+    '[data-component-type="s-search-result"]',
+    '[id="gridItemRoot"]',
+    '[class*="_octopus-search-result-card_style_apbSearchResultItem"]',
+  ].join(', ');
+  const LISTING = `.s-main-slot, [data-component-type="s-search-results"], ${CARD}`;
   const WORKERS = 2;                       // per tab; start times are spaced globally by background.js
   const MAX_TRIES = 3;                     // per product, for network errors and throttling
   const TTL_KNOWN = 180 * 864e5, TTL_UNKNOWN = 14 * 864e5;
@@ -20,9 +26,19 @@
   const THROTTLED = new Error('throttled');
   const docLang = document.documentElement.lang || 'en';
   const langPrefix = location.pathname.match(/^\/-\/[a-z]{2}(?:_[a-z]{2})?(?=\/)/i)?.[0] || '';
-  // Search keywords of this page ('' if not a keyword search): paging keeps them, a new search changes them.
-  const searchKey = /(?:^|\/)s(?:\/|$)/.test(location.pathname)
-    ? (new URLSearchParams(location.search).get('k') || '').trim().toLowerCase().replace(/\s+/g, ' ') : '';
+  // Which listing this is, for the "new search starts with the filter off" rule: the search keywords, else the
+  // category, else the Best Sellers-style list. Paging keeps it; '' on pages that aren't listings.
+  const searchKey = (() => {
+    if (!document.querySelector(LISTING)) return '';
+    const p = new URLSearchParams(location.search);
+    const k = (p.get('k') || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (k) return `k:${k}`;
+    const node = p.get('node') || [...(p.get('rh') || '').matchAll(/(?:^|,)n:(\d+)/g)].pop()?.[1];
+    if (node) return `n:${node}`;
+    const path = location.pathname.replace(/^\/-\/[^/]+/, '').replace(/\/ref=.*$/, '');
+    return /\/(?:bestsellers|new-releases|movers-and-shakers|most-wished-for|most-gifted|zg[a-z]{2})(?:\/|$)/.test(path)
+      ? `p:${path}` : '';
+  })();
 
   let S = DEFAULTS, active = false, workers = 0, observer = null, scanTimer = 0;
   const results = new Map();  // asin -> { c: 'CN' | '', r?: raw text, err?: message }
@@ -124,7 +140,7 @@
   }
 
   function render(el) {
-    const a = el.dataset.asin, r = results.get(a);
+    const a = el.dataset.cooAsin, r = results.get(a);
     let label = '…', title = tries.has(a) ? 'Lookup failed, retrying…' : 'Looking up country of origin…';
     if (r?.c) { label = COO.flagOk() ? COO.flag(r.c) : r.c; title = `${COO.name(r.c, docLang)} (${r.c})`; }
     else if (r?.err) { label = '!'; title = `Lookup failed (${r.err}); not filtered`; }
@@ -133,7 +149,20 @@
     const b = el.querySelector(':scope > .coo-badge');
     if (b) { b.textContent = label; b.title = title; }
   }
-  const renderAsin = (a) => document.querySelectorAll(`${ITEM}[data-asin="${a}"]`).forEach(render);
+  const renderAsin = (a) => document.querySelectorAll(`[data-coo-asin="${a}"]`).forEach(render);
+
+  // A card's product: its data-asin, an inner one, or the ASIN in its product link (never fetched as is).
+  function asinOf(el) {
+    const direct = el.dataset.asin || el.querySelector('[data-asin]:not([data-asin=""])')?.dataset.asin;
+    if (/^[A-Z0-9]{10}$/.test(direct || '')) return direct;
+    for (const link of el.querySelectorAll('a[href]')) {
+      let href = link.getAttribute('href');
+      try { href = decodeURIComponent(href); } catch {}
+      const m = /\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?=[/?&#]|$)/.exec(href);
+      if (m) return m[1];
+    }
+    return '';
+  }
 
   // ---- Work loop ----
   async function worker() {
@@ -145,7 +174,7 @@
         }
         const a = queue.shift();
         if (results.has(a) || inflight.has(a)) continue;
-        if (!document.querySelector(`${ITEM}[data-asin="${a}"]`)) { seen.delete(a); continue; }
+        if (!document.querySelector(`[data-coo-asin="${a}"]`)) { seen.delete(a); continue; }
         inflight.add(a);
         try {
           // Wait for a global slot, and again if a throttling pause began while waiting.
@@ -175,16 +204,20 @@
     if (!active) return;
     if (!alive()) return teardown();
     const fresh = [];
-    for (const el of document.querySelectorAll(ITEM)) {
+    for (const el of document.querySelectorAll(CARD)) {
       if (!('coo' in el.dataset)) {
+        if (el.parentElement?.closest('[data-coo]')) { el.dataset.coo = ''; continue; } // card inside a card
+        const asin = asinOf(el);
+        if (!asin) continue; // e.g. a placeholder still loading: look again on the next scan
         el.dataset.coo = '';
+        el.dataset.cooAsin = asin;
         const b = document.createElement('span');
         b.className = 'coo-badge';
         el.prepend(b);
         render(el);
       }
-      const a = el.dataset.asin;
-      if (!results.has(a) && !seen.has(a)) { seen.add(a); fresh.push(a); }
+      const a = el.dataset.cooAsin;
+      if (a && !results.has(a) && !seen.has(a)) { seen.add(a); fresh.push(a); }
     }
     if (fresh.length) {
       try { await cacheGet(fresh); } catch { return teardown(); }
@@ -200,7 +233,7 @@
   function start() {
     scan();
     // Catches results added without a full page load (in-page pagination, lazy loading).
-    if (!observer && document.querySelector(RESULTS)) {
+    if (!observer && document.querySelector(LISTING)) {
       observer = new MutationObserver(() => {
         scanTimer ||= setTimeout(() => { scanTimer = 0; scan(); }, 400);
       });
