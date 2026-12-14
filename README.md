@@ -22,9 +22,10 @@ Resource use is kept low:
 
 - Nothing is fetched unless a filter is active. With the mode on *Off*, the content script only reads settings.
 - Responses are streamed and the download is cancelled as soon as the origin has been found.
-- Results are cached locally (known: 180 days, unknown: 14 days), so revisiting a page or paging through
-  overlapping results costs no requests. Each page of results is filtered as you page through.
-- Background tabs don't fetch anything.
+- Results are cached locally (known: 180 days, "not listed": 14 days and only for the marketplace that said so),
+  so revisiting a page or paging through overlapping results costs no requests. Each page of results is filtered
+  as you page through. Expired entries are pruned when the browser starts.
+- Background tabs don't start new lookups.
 
 Amazon rate limits are handled like this:
 
@@ -32,11 +33,22 @@ Amazon rate limits are handled like this:
   (`GAP_MIN`/`GAP_MAX` in `background.js`). At most 2 requests per tab are in flight.
 - On HTTP 503/429 or a captcha page, all lookups pause for about 60 s, doubling on each repeat (up to 15 min).
   The toolbar icon shows `!` while paused.
+- A failed lookup (network error, timeout, throttling) is retried up to 3 times. If it still fails, the product
+  gets a `!` badge and is left visible: the extension never hides a product it couldn't check.
 - Only plain `/dp/ASIN` URLs are fetched, never the result links, because sponsored results link through
   ad-click redirects.
 
 Country names are matched to ISO codes with the browser's built-in `Intl.DisplayNames` data, plus a few aliases
-(USA, UK, PRC, …), so no country list is bundled.
+(USA, UK, PRC, …), so no country list is bundled. Values naming several countries ("Designed in Sweden, made in
+China", "Made in USA or imported") count as unknown; hover the `?` badge to see the original text.
+
+## Privacy
+
+- No data is sent anywhere except to the Amazon site you are browsing. No analytics, no third-party servers.
+- Lookups are ordinary requests to that Amazon site from your browser, so they carry your Amazon cookies (login
+  session, language). Amazon may treat them like product page views, e.g. in your browsing history.
+- Settings are stored with `chrome.storage.sync` (synced by Chrome if you use Chrome sync); the lookup cache is
+  stored locally (`chrome.storage.local`) and can be cleared from the popup.
 
 ## Files
 

@@ -28,16 +28,17 @@ function render() {
 }
 
 function add() {
-  const v = $('#add').value.trim();
-  const code = byName.get(v.toLowerCase()) || COO.toCode(v, lang) || (/^[a-z]{2}$/i.test(v) && v.toUpperCase());
-  if (!code) return;
+  const input = $('#add'), v = input.value.trim();
+  if (!v) return;
+  const code = byName.get(v.toLowerCase()) || COO.toCode(v, lang) || COO.toCode(v.toUpperCase(), lang);
+  if (!code) { input.classList.add('bad'); input.title = 'Unknown country'; return; }
   if (!S.countries.includes(code)) S.countries.push(code);
-  if (S.mode === 'off') S.mode = 'exclude'; // adding a country implies wanting a filter
-  $('#add').value = '';
+  input.value = '';
   save();
 }
 
 $('#add').addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+$('#add').addEventListener('input', (e) => { e.target.classList.remove('bad'); e.target.title = ''; });
 $('#add').addEventListener('change', () => { if (byName.has($('#add').value.trim().toLowerCase())) add(); });
 document.querySelectorAll('[name=mode]').forEach((r) => r.onchange = () => { S.mode = r.value; save(); });
 document.querySelectorAll('[name=unknown]').forEach((r) => r.onchange = () => { S.unknown = r.value; save(); });
@@ -45,8 +46,8 @@ $('#flags').onchange = (e) => { S.flags = e.target.checked; save(); };
 $('#dim').onchange = (e) => { S.dim = e.target.checked; save(); };
 
 async function showCache() {
-  const all = await chrome.storage.local.get(null);
-  $('#cache').textContent = `${Object.keys(all).filter((k) => k.startsWith('o:')).length} products cached`;
+  const kb = Math.round((await chrome.storage.local.getBytesInUse(null)) / 1024);
+  $('#cache').textContent = `Cache: ${kb} KB`;
 }
 $('#clear').onclick = async () => { await chrome.storage.local.clear(); showCache(); };
 

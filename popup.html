@@ -9,6 +9,7 @@
   legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
   label { margin-right: 10px; white-space: nowrap; }
   input[list] { width: 100%; box-sizing: border-box; padding: 4px 6px; }
+  input.bad { outline: 2px solid #c00; }
   #chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
   .chip { background: #eef; border-radius: 10px; padding: 1px 4px 1px 8px; }
   .chip button { border: 0; background: none; cursor: pointer; padding: 0 3px; }
@@ -19,7 +20,7 @@
 <body>
   <h1>Country of origin filter</h1>
   <fieldset>
-    <legend>Mode</legend>
+    <legend>Filter</legend>
     <label><input type="radio" name="mode" value="off"> Off</label>
     <label><input type="radio" name="mode" value="include"> Only show</label>
     <label><input type="radio" name="mode" value="exclude"> Hide</label>
