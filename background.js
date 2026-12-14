@@ -14,8 +14,8 @@ function showPaused(on) {
   badge = on;
   chrome.action.setBadgeText({ text: on ? '!' : '' });
   chrome.action.setTitle({ title: on
-    ? `Amazon is throttling lookups; paused until ${new Date(state.pauseUntil).toLocaleTimeString()}`
-    : 'Country of origin filter' });
+    ? `Whence: Amazon is throttling lookups; paused until ${new Date(state.pauseUntil).toLocaleTimeString()}`
+    : 'Whence' });
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

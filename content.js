@@ -1,4 +1,4 @@
-// Filters Amazon search results by country of origin. Does nothing unless a filter is set.
+// Whence: filters Amazon search results and category listings by country of origin. Does nothing unless a filter is set.
 (() => {
   // Product cards in listing grids: search results (also used by many category pages), Best Sellers / New
   // Releases lists, and category browse grids. Carousels are left alone: hiding their items breaks them.

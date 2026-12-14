@@ -1,10 +1,12 @@
-# Amazon Country of Origin Filter
+# Whence: Country of Origin Filter for Amazon
 
-Chrome extension (Manifest V3) that filters Amazon search results by country of origin.
+Chrome extension (Manifest V3) that filters Amazon search results and category pages by country of origin.
+Independent project; not affiliated with Amazon.
 
 - **Only show** or **Hide** a list of countries, with a separate toggle for products whose origin is unknown.
-- The filter applies to the search it was switched on for, across all its pages; a new search starts with the
-  filter off (your country list is kept).
+- Works on search results, category pages and Best Sellers / New Releases lists (carousels are left alone).
+- The filter applies to the search (or category, or list) it was switched on for, across all its pages; a new
+  search or a different category starts with the filter off (your country list is kept).
 - Small origin badge on each result (the flag, or the ISO code where the browser can't draw flag emoji, e.g. on
   Windows); can be turned off.
 - Works on all major Amazon marketplaces (.se, .de, .com, .co.uk, .fr, .it, .es, .nl, .pl, .co.jp, …) and their languages.
@@ -17,7 +19,7 @@ Chrome extension (Manifest V3) that filters Amazon search results by country of 
 
 ## How it works
 
-Amazon does not put the country of origin on search pages, so each result's product page (`/dp/ASIN`) is fetched
+Amazon does not put the country of origin in listings, so each listed product's page (`/dp/ASIN`) is fetched
 on the current marketplace and scanned for the "Country of origin" row (English, Swedish, German, French, Italian,
 Spanish, Dutch, Polish, Turkish, Portuguese, Japanese, Arabic labels).
 
@@ -63,6 +65,17 @@ China", "Made in USA or imported") count as unknown; hover the `?` badge to see 
 | `background.js` | Global request spacing and throttling backoff |
 | `popup.html/js` | Settings |
 | `content.css` | Hide/dim/badge styles |
+| `icons/` | Extension icons |
+| `store/listing.md` | Chrome Web Store listing and privacy-tab texts (not packaged) |
+
+## Packaging
+
+```bash
+git archive --format=zip -o whence-$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])").zip HEAD
+```
+
+Builds the upload ZIP from the last commit; `.gitattributes` keeps `store/` and this README out of it. Bump
+`version` in `manifest.json` for every store upload.
 
 ## License
 
